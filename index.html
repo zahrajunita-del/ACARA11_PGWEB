@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>WebGIS Kulon Progo</title>
 
+    <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
     <style>
@@ -18,6 +19,37 @@
             width: 100%;
             height: 100vh;
         }
+
+        /* Tampilan legenda */
+        .legend {
+            background: white;
+            padding: 8px 10px;
+            border-radius: 5px;
+            box-shadow: 0 1px 5px rgba(0,0,0,0.3);
+            width: 190px;
+            max-height: 180px;
+            overflow-y: auto;
+            font-family: Arial, sans-serif;
+        }
+
+        .legend h4 {
+            margin: 0 0 8px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .legend-title {
+            font-size: 11px;
+            font-weight: bold;
+            margin: 7px 0 5px;
+        }
+
+        .legend img {
+            display: block;
+            max-width: 100%;
+            height: auto;
+        }
+
     </style>
 </head>
 
@@ -25,6 +57,7 @@
 
     <div id="map"></div>
 
+    <!-- Leaflet JavaScript -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
     <script>
@@ -86,6 +119,74 @@
             baseMaps,
             overlayMaps
         ).addTo(map);
+
+
+        // Menambahkan skala peta
+        L.control.scale({
+            position: 'bottomleft',
+            metric: true,
+            imperial: false
+        }).addTo(map);
+
+
+        // Fungsi mengambil legenda dari GeoServer
+        function getLegendURL(workspace, layer) {
+
+            var url = 'http://localhost:8080/geoserver/' +
+                workspace + '/wms';
+
+            var params = new URLSearchParams({
+                SERVICE: 'WMS',
+                VERSION: '1.0.0',
+                REQUEST: 'GetLegendGraphic',
+                FORMAT: 'image/png',
+                LAYER: workspace + ':' + layer,
+                LEGEND_OPTIONS: 'fontName:Arial;fontSize:10'
+            });
+
+            return url + '?' + params.toString();
+        }
+
+
+        // Membuat kontrol legenda
+        var legend = L.control({
+            position: 'bottomleft'
+        });
+
+        legend.onAdd = function(map) {
+
+            var div = L.DomUtil.create('div', 'legend');
+
+            div.innerHTML = `
+                <h4>Legenda</h4>
+
+                <div class="legend-title">
+                    Administrasi Kecamatan
+                </div>
+
+                <img
+                    src="${getLegendURL('pgweb', 'KulonProgo_Admin_Kec')}"
+                    alt="Legenda Administrasi Kecamatan"
+                >
+
+                <div class="legend-title">
+                    Jaringan Jalan
+                </div>
+
+                <img
+                    src="${getLegendURL('pgweb2', 'Jalan_KP')}"
+                    alt="Legenda Jaringan Jalan"
+                >
+            `;
+
+            L.DomEvent.disableClickPropagation(div);
+            L.DomEvent.disableScrollPropagation(div);
+
+            return div;
+        };
+
+        // Menampilkan legenda pada peta
+        legend.addTo(map);
 
     </script>
 

@@ -7,7 +7,8 @@
     <title>WebGIS Kulon Progo</title>
 
     <!-- Leaflet CSS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
     <style>
         body {
@@ -23,7 +24,7 @@
         /* Tampilan legenda */
         .legend {
             background: white;
-            padding: 8px 10px;
+            padding: 10px;
             border-radius: 5px;
             box-shadow: 0 1px 5px rgba(0,0,0,0.3);
             width: 190px;
@@ -35,13 +36,12 @@
         .legend h4 {
             margin: 0 0 8px;
             font-size: 13px;
-            font-weight: bold;
         }
 
         .legend-title {
             font-size: 11px;
             font-weight: bold;
-            margin: 7px 0 5px;
+            margin: 8px 0 5px;
         }
 
         .legend img {
@@ -49,7 +49,6 @@
             max-width: 100%;
             height: auto;
         }
-
     </style>
 </head>
 
@@ -60,6 +59,9 @@
     <!-- Leaflet JavaScript -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
+    <!-- GeoServer Plugin -->
+    <script src="js/L.Geoserver.js"></script>
+
     <script>
 
         // Membuat peta
@@ -69,31 +71,45 @@
         var osm = L.tileLayer(
             'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
             {
-                attribution: '© OpenStreetMap'
+                maxZoom: 19,
+                attribution: '© OpenStreetMap contributors'
             }
         ).addTo(map);
 
-        // Layer administrasi kecamatan
-        var kecamatan = L.tileLayer.wms(
+
+        // Layer administrasi kecamatan menggunakan GeoServer
+        var kecamatan = L.Geoserver.wms(
             'http://localhost:8080/geoserver/pgweb/wms',
             {
                 layers: 'pgweb:KulonProgo_Admin_Kec',
                 format: 'image/png',
                 transparent: true,
-                version: '1.1.0'
+                version: '1.1.1'
             }
         ).addTo(map);
 
-        // Layer jaringan jalan
-        var jalan = L.tileLayer.wms(
+
+        // Layer jaringan jalan menggunakan GeoServer
+        var jalan = L.Geoserver.wms(
             'http://localhost:8080/geoserver/pgweb2/wms',
             {
                 layers: 'pgweb2:Jalan_KP',
                 format: 'image/png',
                 transparent: true,
-                version: '1.1.0'
+                version: '1.1.1'
             }
         ).addTo(map);
+
+
+        // Menampilkan pesan jika layer gagal dimuat
+        kecamatan.on('tileerror', function(error) {
+            console.error('Layer kecamatan gagal dimuat:', error);
+        });
+
+        jalan.on('tileerror', function(error) {
+            console.error('Layer jalan gagal dimuat:', error);
+        });
+
 
         // Mengatur batas tampilan wilayah Kulon Progo
         var bounds = L.latLngBounds(
@@ -103,16 +119,19 @@
 
         map.fitBounds(bounds);
 
+
         // Pengaturan basemap
         var baseMaps = {
             "OpenStreetMap": osm
         };
+
 
         // Pengaturan overlay
         var overlayMaps = {
             "Administrasi Kecamatan": kecamatan,
             "Jaringan Jalan": jalan
         };
+
 
         // Menampilkan kontrol layer
         L.control.layers(
@@ -140,8 +159,7 @@
                 VERSION: '1.0.0',
                 REQUEST: 'GetLegendGraphic',
                 FORMAT: 'image/png',
-                LAYER: workspace + ':' + layer,
-                LEGEND_OPTIONS: 'fontName:Arial;fontSize:10'
+                LAYER: workspace + ':' + layer
             });
 
             return url + '?' + params.toString();
@@ -152,6 +170,7 @@
         var legend = L.control({
             position: 'bottomleft'
         });
+
 
         legend.onAdd = function(map) {
 
@@ -165,7 +184,10 @@
                 </div>
 
                 <img
-                    src="${getLegendURL('pgweb', 'KulonProgo_Admin_Kec')}"
+                    src="${getLegendURL(
+                        'pgweb',
+                        'KulonProgo_Admin_Kec'
+                    )}"
                     alt="Legenda Administrasi Kecamatan"
                 >
 
@@ -174,7 +196,10 @@
                 </div>
 
                 <img
-                    src="${getLegendURL('pgweb2', 'Jalan_KP')}"
+                    src="${getLegendURL(
+                        'pgweb2',
+                        'Jalan_KP'
+                    )}"
                     alt="Legenda Jaringan Jalan"
                 >
             `;
@@ -185,7 +210,8 @@
             return div;
         };
 
-        // Menampilkan legenda pada peta
+
+        // Menampilkan legenda
         legend.addTo(map);
 
     </script>

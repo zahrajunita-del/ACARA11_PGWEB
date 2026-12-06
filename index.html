@@ -4,217 +4,666 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WebGIS Kulon Progo</title>
+    <title>WebGIS Koperasi Bantul</title>
 
-    <!-- Leaflet CSS -->
     <link rel="stylesheet"
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             margin: 0;
             font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            color: #26364b;
+        }
+
+        header {
+            background: #176b45;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .container {
+            padding: 20px;
+        }
+
+        .panel {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
         }
 
         #map {
+            height: 450px;
             width: 100%;
-            height: 100vh;
+            border-radius: 8px;
         }
 
-        /* Tampilan legenda */
-        .legend {
-            background: white;
-            padding: 10px;
+        input {
+            width: 100%;
+            padding: 11px;
+            margin-top: 6px;
+            margin-bottom: 14px;
+            border: 1px solid #ccc;
             border-radius: 5px;
-            box-shadow: 0 1px 5px rgba(0,0,0,0.3);
-            width: 190px;
-            max-height: 180px;
-            overflow-y: auto;
-            font-family: Arial, sans-serif;
         }
 
-        .legend h4 {
-            margin: 0 0 8px;
-            font-size: 13px;
-        }
-
-        .legend-title {
-            font-size: 11px;
+        label {
             font-weight: bold;
-            margin: 8px 0 5px;
         }
 
-        .legend img {
-            display: block;
-            max-width: 100%;
-            height: auto;
+        button {
+            padding: 9px 14px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            color: white;
+            margin: 2px;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .simpan {
+            background: #176b45;
+        }
+
+        .edit {
+            background: #e5a000;
+        }
+
+        .hapus {
+            background: #d93636;
+        }
+
+        .batal {
+            background: #777;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 850px;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+
+        th {
+            background: #203f88;
+            color: white;
+        }
+
+        tr:nth-child(even) {
+            background: #f2f5f9;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        .aksi {
+            white-space: nowrap;
+        }
+
+        #jumlahData {
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        @media (max-width: 600px) {
+            #map {
+                height: 350px;
+            }
+
+            .container {
+                padding: 10px;
+            }
         }
     </style>
 </head>
 
 <body>
 
-    <div id="map"></div>
+<header>
+    <h2>WEBGIS KOPERASI KABUPATEN BANTUL</h2>
+    <p>Sistem Informasi Geografis Persebaran Koperasi</p>
+</header>
 
-    <!-- Leaflet JavaScript -->
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<div class="container">
 
-    <!-- GeoServer Plugin -->
-    <script src="js/L.Geoserver.js"></script>
+    <!-- PETA -->
+    <div class="panel">
+        <h3>Peta Persebaran Koperasi</h3>
+        <div id="map"></div>
+    </div>
 
-    <script>
+    <!-- FORM DATA -->
+    <div class="panel">
 
-        // Membuat peta
-        var map = L.map('map');
+        <h3>Form Data Koperasi</h3>
 
-        // Basemap OpenStreetMap
-        var osm = L.tileLayer(
-            'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-            {
-                maxZoom: 19,
-                attribution: '© OpenStreetMap contributors'
-            }
-        ).addTo(map);
+        <form id="formKoperasi">
+
+            <input type="hidden" id="id">
+
+            <label>Nama Koperasi</label>
+            <input type="text" id="nama_koperasi" required>
+
+            <label>Kecamatan</label>
+            <input type="text" id="kecamatan" required>
+
+            <label>Alamat</label>
+            <input type="text" id="alamat" required>
+
+            <label>Longitude</label>
+            <input type="number" step="any" id="longitude" required>
+
+            <label>Latitude</label>
+            <input type="number" step="any" id="latitude" required>
+
+            <button type="submit" class="simpan" id="tombolSimpan">
+                Simpan Data
+            </button>
+
+            <button type="button" class="batal" onclick="resetForm()">
+                Batal
+            </button>
+
+        </form>
+
+    </div>
+
+    <!-- TABEL -->
+    <div class="panel">
+
+        <h3>Data Atribut Koperasi Bantul</h3>
+
+        <p>Tabel informasi persebaran koperasi berdasarkan data yang tersimpan dalam database MySQL.</p>
+
+        <div id="jumlahData">Memuat data...</div>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Nama Koperasi</th>
+                        <th>Kecamatan</th>
+                        <th>Alamat</th>
+                        <th>Longitude</th>
+                        <th>Latitude</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+
+                <tbody id="tabelKoperasi">
+                    <tr>
+                        <td colspan="7">Memuat data...</td>
+                    </tr>
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+
+// ========================================
+// 1. MEMBUAT PETA
+// ========================================
+
+const map = L.map('map').setView([-7.9, 110.33], 11);
+
+const osm = L.tileLayer(
+    'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    {
+        attribution: '&copy; OpenStreetMap contributors'
+    }
+).addTo(map);
 
 
-        // Layer administrasi kecamatan menggunakan GeoServer
-        var kecamatan = L.Geoserver.wms(
-            'http://localhost:8080/geoserver/pgweb/wms',
-            {
-                layers: 'pgweb:KulonProgo_Admin_Kec',
-                format: 'image/png',
-                transparent: true,
-                version: '1.1.1'
-            }
-        ).addTo(map);
+// ========================================
+// 2. LAYER GEOSERVER
+// ========================================
+
+const batasKecamatan = L.tileLayer.wms(
+    'http://localhost:8080/geoserver/pgweb/wms',
+    {
+        layers: 'pgweb:KulonProgo_Admin_Kec',
+        format: 'image/png',
+        transparent: true
+    }
+);
+
+const jalan = L.tileLayer.wms(
+    'http://localhost:8080/geoserver/pgweb2/wms',
+    {
+        layers: 'pgweb2:Jalan_KP',
+        format: 'image/png',
+        transparent: true
+    }
+);
+
+L.control.layers(
+    {
+        "OpenStreetMap": osm
+    },
+    {
+        "Batas Kecamatan": batasKecamatan,
+        "Jaringan Jalan": jalan
+    }
+).addTo(map);
 
 
-        // Layer jaringan jalan menggunakan GeoServer
-        var jalan = L.Geoserver.wms(
-            'http://localhost:8080/geoserver/pgweb2/wms',
-            {
-                layers: 'pgweb2:Jalan_KP',
-                format: 'image/png',
-                transparent: true,
-                version: '1.1.1'
-            }
-        ).addTo(map);
+// ========================================
+// 3. MARKER KOPERASI
+// ========================================
 
+let markerLayer = L.layerGroup().addTo(map);
 
-        // Menampilkan pesan jika layer gagal dimuat
-        kecamatan.on('tileerror', function(error) {
-            console.error('Layer kecamatan gagal dimuat:', error);
-        });
+function tampilkanMarker(data) {
 
-        jalan.on('tileerror', function(error) {
-            console.error('Layer jalan gagal dimuat:', error);
-        });
+    markerLayer.clearLayers();
 
+    data.forEach(function(item) {
 
-        // Mengatur batas tampilan wilayah Kulon Progo
-        var bounds = L.latLngBounds(
-            [-7.982776, 110.003312],
-            [-7.641674, 110.274568]
-        );
+        const lat = parseFloat(item.latitude);
+        const lng = parseFloat(item.longitude);
 
-        map.fitBounds(bounds);
-
-
-        // Pengaturan basemap
-        var baseMaps = {
-            "OpenStreetMap": osm
-        };
-
-
-        // Pengaturan overlay
-        var overlayMaps = {
-            "Administrasi Kecamatan": kecamatan,
-            "Jaringan Jalan": jalan
-        };
-
-
-        // Menampilkan kontrol layer
-        L.control.layers(
-            baseMaps,
-            overlayMaps
-        ).addTo(map);
-
-
-        // Menambahkan skala peta
-        L.control.scale({
-            position: 'bottomleft',
-            metric: true,
-            imperial: false
-        }).addTo(map);
-
-
-        // Fungsi mengambil legenda dari GeoServer
-        function getLegendURL(workspace, layer) {
-
-            var url = 'http://localhost:8080/geoserver/' +
-                workspace + '/wms';
-
-            var params = new URLSearchParams({
-                SERVICE: 'WMS',
-                VERSION: '1.0.0',
-                REQUEST: 'GetLegendGraphic',
-                FORMAT: 'image/png',
-                LAYER: workspace + ':' + layer
-            });
-
-            return url + '?' + params.toString();
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+            return;
         }
 
-
-        // Membuat kontrol legenda
-        var legend = L.control({
-            position: 'bottomleft'
+        const marker = L.circleMarker([lat, lng], {
+            radius: 8,
+            color: "white",
+            weight: 2,
+            fillColor: "#e63946",
+            fillOpacity: 1
         });
 
+        marker.bindPopup(`
+            <b>Informasi Koperasi</b>
+            <hr>
+            <b>Nama Koperasi:</b><br>
+            ${escapeHTML(item.nama_koperasi)}<br><br>
 
-        legend.onAdd = function(map) {
+            <b>Alamat:</b><br>
+            ${escapeHTML(item.alamat)}<br><br>
 
-            var div = L.DomUtil.create('div', 'legend');
+            <b>Kecamatan:</b><br>
+            ${escapeHTML(item.kecamatan)}
+        `);
 
-            div.innerHTML = `
-                <h4>Legenda</h4>
+        marker.addTo(markerLayer);
 
-                <div class="legend-title">
-                    Administrasi Kecamatan
-                </div>
+    });
 
-                <img
-                    src="${getLegendURL(
-                        'pgweb',
-                        'KulonProgo_Admin_Kec'
-                    )}"
-                    alt="Legenda Administrasi Kecamatan"
-                >
-
-                <div class="legend-title">
-                    Jaringan Jalan
-                </div>
-
-                <img
-                    src="${getLegendURL(
-                        'pgweb2',
-                        'Jalan_KP'
-                    )}"
-                    alt="Legenda Jaringan Jalan"
-                >
-            `;
-
-            L.DomEvent.disableClickPropagation(div);
-            L.DomEvent.disableScrollPropagation(div);
-
-            return div;
-        };
+}
 
 
-        // Menampilkan legenda
-        legend.addTo(map);
+// ========================================
+// 4. MENGAMANKAN TEKS
+// ========================================
 
-    </script>
+function escapeHTML(value) {
+
+    return String(value ?? '').replace(/[&<>"']/g, function(char) {
+
+        return {
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        }[char];
+
+    });
+
+}
+
+
+// ========================================
+// 5. MENGAMBIL DATA MYSQL
+// ========================================
+
+async function ambilData() {
+
+    try {
+
+        const response = await fetch('get_koperasi.php');
+
+        const teks = await response.text();
+
+        let data;
+
+        try {
+            data = JSON.parse(teks);
+        } catch {
+            throw new Error("Respons PHP tidak valid: " + teks);
+        }
+
+        if (!response.ok || !Array.isArray(data)) {
+            throw new Error(data.error || "Gagal mengambil data koperasi");
+        }
+
+        tampilkanMarker(data);
+        tampilkanTabel(data);
+
+        document.getElementById('jumlahData').textContent =
+            "Jumlah Data Koperasi: " + data.length;
+
+    } catch (error) {
+
+        console.error(error);
+
+        document.getElementById('tabelKoperasi').innerHTML =
+            `<tr><td colspan="7">${escapeHTML(error.message)}</td></tr>`;
+
+        document.getElementById('jumlahData').textContent =
+            "Data gagal dimuat";
+
+    }
+
+}
+
+
+// ========================================
+// 6. MENAMPILKAN TABEL
+// ========================================
+
+function tampilkanTabel(data) {
+
+    const tbody = document.getElementById('tabelKoperasi');
+
+    tbody.innerHTML = '';
+
+    if (data.length === 0) {
+
+        tbody.innerHTML =
+            '<tr><td colspan="7">Belum ada data koperasi.</td></tr>';
+
+        return;
+    }
+
+    data.forEach(function(item, index) {
+
+        const tr = document.createElement('tr');
+
+        const kolom = [
+            index + 1,
+            item.nama_koperasi,
+            item.kecamatan,
+            item.alamat,
+            item.longitude,
+            item.latitude
+        ];
+
+        kolom.forEach(function(nilai) {
+
+            const td = document.createElement('td');
+            td.textContent = nilai ?? '';
+            tr.appendChild(td);
+
+        });
+
+        const tdAksi = document.createElement('td');
+        tdAksi.className = 'aksi';
+
+        // TOMBOL EDIT
+        const btnEdit = document.createElement('button');
+
+        btnEdit.type = 'button';
+        btnEdit.textContent = 'Edit';
+        btnEdit.className = 'edit';
+
+        btnEdit.addEventListener('click', function() {
+            editData(item);
+        });
+
+        // TOMBOL HAPUS
+        const btnHapus = document.createElement('button');
+
+        btnHapus.type = 'button';
+        btnHapus.textContent = 'Hapus';
+        btnHapus.className = 'hapus';
+
+        btnHapus.addEventListener('click', function() {
+            hapusData(item.id);
+        });
+
+        tdAksi.appendChild(btnEdit);
+        tdAksi.appendChild(btnHapus);
+
+        tr.appendChild(tdAksi);
+
+        tbody.appendChild(tr);
+
+    });
+
+}
+
+
+// ========================================
+// 7. TAMBAH DAN UPDATE DATA
+// ========================================
+
+document.getElementById('formKoperasi')
+.addEventListener('submit', async function(event) {
+
+    event.preventDefault();
+
+    const tombol = document.getElementById('tombolSimpan');
+
+    const formData = new FormData();
+
+    formData.append('id', document.getElementById('id').value);
+    formData.append(
+        'nama_koperasi',
+        document.getElementById('nama_koperasi').value
+    );
+    formData.append(
+        'kecamatan',
+        document.getElementById('kecamatan').value
+    );
+    formData.append(
+        'alamat',
+        document.getElementById('alamat').value
+    );
+    formData.append(
+        'longitude',
+        document.getElementById('longitude').value
+    );
+    formData.append(
+        'latitude',
+        document.getElementById('latitude').value
+    );
+
+    tombol.disabled = true;
+    tombol.textContent = 'Menyimpan...';
+
+    try {
+
+        const response = await fetch('simpan_koperasi.php', {
+            method: 'POST',
+            body: formData
+        });
+
+        const teks = await response.text();
+
+        console.log("Respons PHP:", teks);
+
+        let hasil;
+
+        try {
+            hasil = JSON.parse(teks);
+        } catch {
+            throw new Error("Respons PHP bukan JSON: " + teks);
+        }
+
+        if (!response.ok || hasil.status !== 'success') {
+            throw new Error(hasil.pesan || 'Penyimpanan gagal');
+        }
+
+        alert(hasil.pesan);
+
+        resetForm();
+
+        await ambilData();
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert("PENYEBAB GAGAL: " + error.message);
+
+    } finally {
+
+        tombol.disabled = false;
+
+        tombol.textContent =
+            document.getElementById('id').value !== ''
+            ? 'Update Data'
+            : 'Simpan Data';
+
+    }
+
+});
+
+
+// ========================================
+// 8. EDIT DATA
+// ========================================
+
+function editData(item) {
+
+    document.getElementById('id').value = item.id;
+
+    document.getElementById('nama_koperasi').value =
+        item.nama_koperasi;
+
+    document.getElementById('kecamatan').value =
+        item.kecamatan;
+
+    document.getElementById('alamat').value =
+        item.alamat;
+
+    document.getElementById('longitude').value =
+        item.longitude;
+
+    document.getElementById('latitude').value =
+        item.latitude;
+
+    document.getElementById('tombolSimpan').textContent =
+        'Update Data';
+
+    document.getElementById('formKoperasi').scrollIntoView({
+        behavior: 'smooth'
+    });
+
+}
+
+
+// ========================================
+// 9. HAPUS DATA
+// ========================================
+
+async function hapusData(id) {
+
+    const konfirmasi = confirm(
+        'Apakah kamu yakin ingin menghapus data koperasi ini?'
+    );
+
+    if (!konfirmasi) {
+        return;
+    }
+
+    const formData = new FormData();
+
+    formData.append('id', id);
+
+    try {
+
+        const response = await fetch('hapus_koperasi.php', {
+            method: 'POST',
+            body: formData
+        });
+
+        const teks = await response.text();
+
+        let hasil;
+
+        try {
+            hasil = JSON.parse(teks);
+        } catch {
+            throw new Error("Respons PHP tidak valid: " + teks);
+        }
+
+        if (!response.ok || hasil.status !== 'success') {
+            throw new Error(hasil.pesan || 'Penghapusan gagal');
+        }
+
+        alert(hasil.pesan);
+
+        resetForm();
+
+        await ambilData();
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert("GAGAL MENGHAPUS: " + error.message);
+
+    }
+
+}
+
+
+// ========================================
+// 10. RESET FORM
+// ========================================
+
+function resetForm() {
+
+    document.getElementById('formKoperasi').reset();
+
+    document.getElementById('id').value = '';
+
+    document.getElementById('tombolSimpan').textContent =
+        'Simpan Data';
+
+}
+
+
+// ========================================
+// 11. MENJALANKAN WEBGIS
+// ========================================
+
+ambilData();
+
+</script>
 
 </body>
 </html>
